@@ -8,6 +8,7 @@ const durationEl = document.getElementById("duration");
 const musicHint = document.getElementById("musicHint");
 
 let isSeeking = false;
+let audioUnlocked = false;
 
 function formatTime(sec) {
   if (!isFinite(sec) || sec < 0) return "0:00";
@@ -16,10 +17,25 @@ function formatTime(sec) {
   return m + ":" + String(s).padStart(2, "0");
 }
 
-// Try to autoplay on load (browsers often block this until user interaction)
+function updateDuration() {
+  const d = audio.duration;
+  if (isFinite(d) && d > 0) {
+    durationEl.textContent = formatTime(d);
+    seekBar.max = d;
+  }
+}
+
+function setProgress(time) {
+  if (!isFinite(time)) return;
+  seekBar.value = time;
+  currentTimeEl.textContent = formatTime(time);
+}
+
+// ---- Autoplay (once) ----
 async function tryAutoplay() {
   try {
     await audio.play();
+    audioUnlocked = true;
     musicHint.textContent = "Now playing ✦";
   } catch {
     musicHint.textContent = "Press play to start the song ✦";
@@ -32,24 +48,35 @@ if (document.readyState === "complete") {
   window.addEventListener("load", tryAutoplay);
 }
 
-// Also try again on first user interaction (covers strict autoplay policies)
-const unlockAudio = () => {
+// Unlock only on first intentional interaction with the page,
+// but ignore interactions that are already on the player controls
+function unlockAudio(e) {
+  if (audioUnlocked) return;
+  // Don't steal events from the seek bar / buttons
+  if (e && e.target && (e.target.closest(".music-dock") || e.target === seekBar)) {
+    return;
+  }
   if (audio.paused) {
     audio.play().then(() => {
+      audioUnlocked = true;
       musicHint.textContent = "Now playing ✦";
     }).catch(() => {});
+  } else {
+    audioUnlocked = true;
   }
   document.removeEventListener("click", unlockAudio);
   document.removeEventListener("touchstart", unlockAudio);
   document.removeEventListener("keydown", unlockAudio);
-};
+}
 document.addEventListener("click", unlockAudio);
-document.addEventListener("touchstart", unlockAudio);
+document.addEventListener("touchstart", unlockAudio, { passive: true });
 document.addEventListener("keydown", unlockAudio);
 
+// ---- Play / Pause ----
 playBtn.addEventListener("click", async () => {
   try {
     await audio.play();
+    audioUnlocked = true;
     musicHint.textContent = "Now playing ✦";
   } catch {
     musicHint.textContent = "Couldn't start playback. Try again.";
@@ -61,7 +88,7 @@ pauseBtn.addEventListener("click", () => {
   musicHint.textContent = "Paused.";
 });
 
-// Loop toggle — glows when on
+// ---- Loop toggle ----
 loopBtn.addEventListener("click", () => {
   audio.loop = !audio.loop;
   loopBtn.classList.toggle("active", audio.loop);
@@ -69,23 +96,21 @@ loopBtn.addEventListener("click", () => {
   musicHint.textContent = audio.loop ? "Loop on ✦" : "Loop off";
 });
 
-audio.addEventListener("loadedmetadata", () => {
-  durationEl.textContent = formatTime(audio.duration);
-  seekBar.max = audio.duration || 100;
-});
+// ---- Duration / progress ----
+audio.addEventListener("loadedmetadata", updateDuration);
+audio.addEventListener("durationchange", updateDuration);
+// In case metadata already available (cached)
+if (audio.readyState >= 1) updateDuration();
 
 audio.addEventListener("timeupdate", () => {
-  if (!isSeeking) {
-    seekBar.value = audio.currentTime;
-    currentTimeEl.textContent = formatTime(audio.currentTime);
-  }
+  if (isSeeking) return;
+  setProgress(audio.currentTime);
 });
 
 audio.addEventListener("ended", () => {
   if (!audio.loop) {
     musicHint.textContent = "Song finished. Press play to hear it again.";
-    seekBar.value = 0;
-    currentTimeEl.textContent = "0:00";
+    setProgress(0);
   }
 });
 
@@ -93,19 +118,48 @@ audio.addEventListener("play", () => {
   musicHint.textContent = "Now playing ✦";
 });
 
-// Seek bar
-seekBar.addEventListener("input", () => {
+// ---- Seek bar (robust for mouse + touch) ----
+function beginSeek() {
   isSeeking = true;
-  currentTimeEl.textContent = formatTime(Number(seekBar.value));
+}
+
+function duringSeek() {
+  // live preview of time while dragging
+  const t = Number(seekBar.value);
+  currentTimeEl.textContent = formatTime(t);
+}
+
+function endSeek() {
+  const t = Number(seekBar.value);
+  if (isFinite(t)) {
+    try {
+      audio.currentTime = t;
+    } catch (_) {}
+  }
+  isSeeking = false;
+  setProgress(audio.currentTime);
+}
+
+// input = continuous while dragging (mouse + most touch browsers)
+seekBar.addEventListener("input", () => {
+  beginSeek();
+  duringSeek();
 });
 
-seekBar.addEventListener("change", () => {
-  audio.currentTime = Number(seekBar.value);
-  isSeeking = false;
+// change = released (desktop + some mobile)
+seekBar.addEventListener("change", endSeek);
+
+// Pointer events for reliable mobile drag end
+seekBar.addEventListener("pointerdown", (e) => {
+  beginSeek();
+  // capture so we still get pointerup even if finger leaves the bar
+  seekBar.setPointerCapture?.(e.pointerId);
 });
 
-seekBar.addEventListener("pointerdown", () => { isSeeking = true; });
-seekBar.addEventListener("pointerup", () => {
-  audio.currentTime = Number(seekBar.value);
-  isSeeking = false;
-});
+seekBar.addEventListener("pointerup", endSeek);
+seekBar.addEventListener("pointercancel", endSeek);
+
+// Fallback for older mobile browsers
+seekBar.addEventListener("touchstart", beginSeek, { passive: true });
+seekBar.addEventListener("touchend", endSeek);
+seekBar.addEventListener("touchcancel", endSeek);

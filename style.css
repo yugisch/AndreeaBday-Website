@@ -176,26 +176,46 @@ h1 span { color: #d8d4ff; }
 }
 .seek-bar {
   flex: 1;
-  -webkit-appearance: none; appearance: none;
-  height: 6px; border-radius: 3px;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 4px;
   background: rgba(80, 60, 140, .55);
-  outline: none; cursor: pointer;
+  outline: none;
+  cursor: pointer;
+  /* bigger hit area on mobile without changing visual height much */
+  touch-action: none;
 }
 .seek-bar::-webkit-slider-thumb {
-  -webkit-appearance: none; appearance: none;
-  width: 14px; height: 14px; border-radius: 50%;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
   background: #e48aff;
   box-shadow: 0 0 8px rgba(228, 138, 255, .7);
-  cursor: pointer; border: none;
+  cursor: pointer;
+  border: none;
+  margin-top: -4px; /* center on track */
 }
 .seek-bar::-moz-range-thumb {
-  width: 14px; height: 14px; border-radius: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
   background: #e48aff;
   box-shadow: 0 0 8px rgba(228, 138, 255, .7);
-  cursor: pointer; border: none;
+  cursor: pointer;
+  border: none;
 }
 .seek-bar::-webkit-slider-runnable-track {
-  height: 6px; border-radius: 3px;
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(80, 60, 140, .55);
+}
+.seek-bar::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(80, 60, 140, .55);
 }
 
 .music-hint {
