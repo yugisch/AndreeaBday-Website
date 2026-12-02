@@ -33,12 +33,12 @@ body {
   min-height: 100vh;
   display: flex;
   justify-content: flex-end;
-  padding: 3vh 3vw 142px;
+  padding: 3vh 3vw 160px;
 }
 .letter-panel {
   width: min(42vw, 760px);
   min-width: 0;
-  height: calc(100vh - 165px);
+  height: calc(100vh - 180px);
   border: 1px solid rgba(183, 112, 255, .58);
   border-radius: 15px;
   background: var(--panel);
@@ -93,30 +93,52 @@ h1 span { color: #d8d4ff; }
 .letter p:first-child { color: #e6c4ff; }
 .letter .signoff { margin-top: 22px; padding-top: 16px; border-top: 1px dashed rgba(174,140,255,.4); }
 .signoff strong { color: #f1c4ff; font-weight: normal; }
+
+/* Music dock */
 .music-dock {
   position: fixed;
   z-index: 5;
   right: 3vw;
   bottom: 18px;
-  width: min(42vw, 760px); /* Match the poem panel exactly */
+  width: min(42vw, 760px);
   min-height: 88px;
-  padding: 12px 16px;
+  padding: 12px 16px 10px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "info controls"
+    "progress progress"
+    "hint hint";
   align-items: center;
   gap: 8px 14px;
   border: 1px solid rgba(163, 119, 255, .55);
   border-radius: 13px;
-  background: rgba(8, 11, 32, .90);
+  background: rgba(8, 11, 32, .92);
   backdrop-filter: blur(7px);
   box-shadow: 0 0 20px rgba(87, 40, 255, .12);
 }
-.track-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.playing-dot { width: 8px; height: 8px; border-radius: 50%; background: #e06bff; box-shadow: 0 0 10px #e06bff; flex: 0 0 auto; }
-.now-playing { margin: 0 0 6px; font-size: 6px; color: #aeb8e8; }
-.track-title { margin: 0 0 2px; font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.track-artist { margin: 0; color: #a9a6cb; font-size: 15px; }
-.music-controls { display: flex; align-items: center; gap: 6px; }
+.track-info {
+  grid-area: info;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.playing-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #e06bff; box-shadow: 0 0 10px #e06bff; flex: 0 0 auto;
+}
+.track-text { min-width: 0; }
+.track-title {
+  margin: 0 0 2px; font-size: 18px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.track-artist { margin: 0; color: #a9a6cb; font-size: 14px; }
+
+.music-controls {
+  grid-area: controls;
+  display: flex; align-items: center; gap: 6px;
+}
 .music-controls button {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 36px; height: 36px; padding: 0 9px;
@@ -124,36 +146,127 @@ h1 span { color: #d8d4ff; }
   border-radius: 7px;
   color: #f8f3ff; background: rgba(33, 30, 83, .76);
   font: 18px "VT323", monospace; cursor: pointer;
-  transition: background .15s, box-shadow .15s;
+  transition: background .15s, box-shadow .15s, border-color .15s, opacity .15s;
 }
 .music-controls button:hover {
   background: rgba(105, 55, 170, .7);
   box-shadow: 0 0 12px rgba(188, 75, 233, .2);
 }
-.music-hint { grid-column: 1 / -1; margin: -2px 0 0 18px; color: #a5a4c7; font-size: 13px; }
 
+/* Loop button: glowing when on */
+#loopBtn.active {
+  background: rgba(120, 50, 180, .85);
+  border-color: #e48aff;
+  box-shadow: 0 0 14px rgba(228, 138, 255, .55), 0 0 4px rgba(228, 138, 255, .8);
+  color: #fff;
+}
+#loopBtn:not(.active) {
+  opacity: 0.65;
+}
+
+/* Seek bar */
+.progress-row {
+  grid-area: progress;
+  display: flex; align-items: center; gap: 8px; width: 100%;
+}
+.time {
+  font-size: 13px; color: #a9a6cb;
+  min-width: 34px; text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.seek-bar {
+  flex: 1;
+  -webkit-appearance: none; appearance: none;
+  height: 6px; border-radius: 3px;
+  background: rgba(80, 60, 140, .55);
+  outline: none; cursor: pointer;
+}
+.seek-bar::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: #e48aff;
+  box-shadow: 0 0 8px rgba(228, 138, 255, .7);
+  cursor: pointer; border: none;
+}
+.seek-bar::-moz-range-thumb {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: #e48aff;
+  box-shadow: 0 0 8px rgba(228, 138, 255, .7);
+  cursor: pointer; border: none;
+}
+.seek-bar::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 3px;
+}
+
+.music-hint {
+  grid-area: hint;
+  margin: 0; color: #a5a4c7; font-size: 13px; padding-left: 2px;
+}
+
+/* ===== Mobile ===== */
 @media (max-width: 950px) {
   body {
     overflow: auto;
-    background-size: auto 62vh;
+    background-image: url("assets/background-mobile.png");
+    background-size: cover;
     background-position: center top;
     background-attachment: scroll;
+    background-repeat: no-repeat;
   }
-  .ambient { background: linear-gradient(180deg, rgba(5,8,27,.04) 0%, rgba(5,8,27,.72) 54%, rgba(5,8,27,.94) 100%); }
-  .layout { min-height: auto; display: block; padding: 52vh 12px 12px; }
-  .letter-panel { width: 100%; height: min(70vh, 720px); }
+  .ambient {
+    background: linear-gradient(
+      180deg,
+      rgba(5,8,27,.15) 0%,
+      rgba(5,8,27,.55) 38%,
+      rgba(5,8,27,.88) 62%,
+      rgba(5,8,27,.96) 100%
+    );
+  }
+  .layout {
+    min-height: auto;
+    display: block;
+    padding: 48vh 12px 12px;
+  }
+  .letter-panel {
+    width: 100%;
+    height: min(58vh, 640px);
+  }
   .letter-header { padding: 13px 14px 11px; }
   h1 { font-size: clamp(11px, 3.4vw, 16px); }
-  .letter { padding: 16px; font-size: 19px; }
+  .letter { padding: 16px; font-size: 18px; }
+
   .music-dock {
     position: relative; right: auto; bottom: auto;
-    width: calc(100% - 24px); margin: 12px;
-    grid-template-columns: minmax(0, 1fr) auto;
+    width: calc(100% - 24px); margin: 12px auto;
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "info"
+      "progress"
+      "controls"
+      "hint";
+    gap: 10px;
+    padding: 14px 14px 12px;
   }
-  .music-controls { gap: 5px; }
-  .music-hint { font-size: 14px; }
+  .music-controls {
+    justify-content: center;
+    gap: 10px;
+  }
+  .music-controls button {
+    min-width: 44px; height: 44px; font-size: 20px;
+  }
+  .progress-row { gap: 6px; }
+  .time { font-size: 12px; min-width: 30px; }
+  .music-hint { font-size: 13px; text-align: center; }
 }
+
 @media (max-width: 480px) {
-  .music-dock { grid-template-columns: 1fr; }
-  .music-controls { justify-content: flex-end; }
+  .layout { padding-top: 42vh; }
+  .letter-panel { height: min(55vh, 560px); }
+  .track-title { font-size: 16px; }
+  .track-artist { font-size: 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .music-controls button,
+  #loopBtn.active { transition: none; }
 }

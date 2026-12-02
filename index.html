@@ -69,16 +69,24 @@
   <footer class="music-dock" aria-label="Music player">
     <div class="track-info">
       <span class="playing-dot" aria-hidden="true"></span>
-      <div>
+      <div class="track-text">
         <p class="track-title" id="trackTitle">Grim Salvo - Walt Disney Wormdog</p>
         <p class="track-artist">A little song for Andreea</p>
       </div>
     </div>
+
+    <div class="progress-row">
+      <span id="currentTime" class="time">0:00</span>
+      <input type="range" id="seekBar" class="seek-bar" min="0" max="100" value="0" step="0.1" aria-label="Seek">
+      <span id="duration" class="time">0:00</span>
+    </div>
+
     <div class="music-controls">
       <button id="playBtn" type="button" aria-label="Play">▶</button>
       <button id="pauseBtn" type="button" aria-label="Pause">Ⅱ</button>
-      <button id="restartBtn" type="button" aria-label="Restart">↻</button>
+      <button id="loopBtn" type="button" class="active" aria-label="Loop" title="Loop on">↻</button>
     </div>
+
     <audio id="audio" src="song.mp3" preload="auto" loop></audio>
     <p class="music-hint" id="musicHint">Press play if the song doesn't start automatically.</p>
   </footer>

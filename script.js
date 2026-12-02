@@ -1,8 +1,20 @@
 const audio = document.getElementById("audio");
 const playBtn = document.getElementById("playBtn");
 const pauseBtn = document.getElementById("pauseBtn");
-const restartBtn = document.getElementById("restartBtn");
+const loopBtn = document.getElementById("loopBtn");
+const seekBar = document.getElementById("seekBar");
+const currentTimeEl = document.getElementById("currentTime");
+const durationEl = document.getElementById("duration");
 const musicHint = document.getElementById("musicHint");
+
+let isSeeking = false;
+
+function formatTime(sec) {
+  if (!isFinite(sec) || sec < 0) return "0:00";
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return m + ":" + String(s).padStart(2, "0");
+}
 
 // Try to autoplay on load (browsers often block this until user interaction)
 async function tryAutoplay() {
@@ -14,7 +26,6 @@ async function tryAutoplay() {
   }
 }
 
-// Attempt autoplay once the page is ready
 if (document.readyState === "complete") {
   tryAutoplay();
 } else {
@@ -50,17 +61,51 @@ pauseBtn.addEventListener("click", () => {
   musicHint.textContent = "Paused.";
 });
 
-restartBtn.addEventListener("click", () => {
-  audio.currentTime = 0;
-  audio.play().then(() => {
-    musicHint.textContent = "Now playing ✦";
-  }).catch(() => {});
+// Loop toggle — glows when on
+loopBtn.addEventListener("click", () => {
+  audio.loop = !audio.loop;
+  loopBtn.classList.toggle("active", audio.loop);
+  loopBtn.title = audio.loop ? "Loop on" : "Loop off";
+  musicHint.textContent = audio.loop ? "Loop on ✦" : "Loop off";
+});
+
+audio.addEventListener("loadedmetadata", () => {
+  durationEl.textContent = formatTime(audio.duration);
+  seekBar.max = audio.duration || 100;
+});
+
+audio.addEventListener("timeupdate", () => {
+  if (!isSeeking) {
+    seekBar.value = audio.currentTime;
+    currentTimeEl.textContent = formatTime(audio.currentTime);
+  }
 });
 
 audio.addEventListener("ended", () => {
-  musicHint.textContent = "Song finished. Press restart to hear it again.";
+  if (!audio.loop) {
+    musicHint.textContent = "Song finished. Press play to hear it again.";
+    seekBar.value = 0;
+    currentTimeEl.textContent = "0:00";
+  }
 });
 
 audio.addEventListener("play", () => {
   musicHint.textContent = "Now playing ✦";
+});
+
+// Seek bar
+seekBar.addEventListener("input", () => {
+  isSeeking = true;
+  currentTimeEl.textContent = formatTime(Number(seekBar.value));
+});
+
+seekBar.addEventListener("change", () => {
+  audio.currentTime = Number(seekBar.value);
+  isSeeking = false;
+});
+
+seekBar.addEventListener("pointerdown", () => { isSeeking = true; });
+seekBar.addEventListener("pointerup", () => {
+  audio.currentTime = Number(seekBar.value);
+  isSeeking = false;
 });
